@@ -9,32 +9,11 @@ namespace RecipeTest
 {
     public class RecipeTest
     {
-        [SetUp]
+        string connstring =  ConfigurationManager.ConnectionStrings["liveconn"].ConnectionString;
+        [SetUp]        
         public void Setup()
         {
-            string configpath = Path.Combine(
-                TestContext.CurrentContext.TestDirectory, "test.config");
-
-            if (!File.Exists(configpath))
-            {
-                throw new Exception("Missing config file: " + configpath);
-            }
-
-            var map = new ExeConfigurationFileMap
-            {
-                ExeConfigFilename = configpath
-            };
-
-            var config = ConfigurationManager.OpenMappedExeConfiguration(
-                map, ConfigurationUserLevel.None);
-
-            var connection = config.ConnectionStrings.ConnectionStrings["liveconn"]
-                ?? throw new Exception("liveconn is missing from: " + configpath);
-
-            DBManager.SetConnectionString(
-                connection.ConnectionString,
-                TestCredentials.UserID,
-                TestCredentials.Password);
+            DBManager.SetConnectionString(connstring);
         }
 
         [Test]

@@ -34,6 +34,7 @@
 	<ItemGroup>
 		<None Update="test.config">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<TargetPath>testhost.dll.config</TargetPath>
 		</None>
 	</ItemGroup>
 

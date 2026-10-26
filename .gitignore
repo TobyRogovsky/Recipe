@@ -424,3 +424,4 @@ Database Files/3 Login and Password.sql
 
 # Recipe App secret configuration
 *.secret.config
+secret-appsettings.json

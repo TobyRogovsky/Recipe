@@ -39,7 +39,8 @@ namespace RecipeTest
             r["Calories"] = calories;
             r["DraftDate"] = DateTime.Today;
             dt.Rows.Add(r);
-            Recipe.Save(dt);
+            bizRecipe recipe = new();
+            recipe.Save(dt);
 
             DataTable dtnew = SQLUtility.GetDataTable(
             "SELECT RecipeID FROM Recipe WHERE RecipeName = '" + newrecipe + "'");
@@ -87,12 +88,23 @@ namespace RecipeTest
             Assume.That(recipeID > 0, "No recipes in DB, can't run test");
             TestContext.Out.WriteLine("existing recipe with ID " + recipeID);
             TestContext.Out.WriteLine("ensure that app can delete " + recipeID);
-            Recipe.Delete(dt);
+            bizRecipe recipe = new();
+            recipe.Delete(dt);
             DataTable dtdeleted = SQLUtility.GetDataTable("select * from recipe where recipeID = " + recipeID);
             ClassicAssert.IsTrue(dtdeleted.Rows.Count == 0, "record with recipeID " + recipeID + " exists in db");
             TestContext.Out.WriteLine("Record with recipeID " + recipeID + " does not exist in this db");
         }
 
+        [Test]
+        public void LoadRecipe()
+        {
+            int recipeid = GetExistingRecipeID();
+            Assume.That(recipeid > 0, "No recipes in DB to test.");
+            bizRecipe recipe = new();
+            DataTable dt = recipe.Load(recipeid);
+            Assert.That(dt.Rows.Count, Is.EqualTo(1));
+            Assert.That(Convert.ToInt32(dt.Rows[0]["RecipeID"]), Is.EqualTo(recipeid));
+        }
 
         [Test]
         public void GetRecipeList()

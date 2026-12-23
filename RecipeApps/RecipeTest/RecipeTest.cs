@@ -21,37 +21,26 @@ namespace RecipeTest
         [TestCase("Test Smoothie", 150)]
         public void InsertNewRecipe(string recipename, int calories)
         {
-            DataTable dt = SQLUtility.GetDataTable("select RecipeID, CuisineID, UserID, RecipeName, Calories, DraftDate, PublishedDate, ArchivedDate from Recipe where RecipeID = 0");
-
-            DataRow r = dt.NewRow();
-            int cuisineID = SQLUtility.GetFirstColumnFirstRowValue("select top 1 cuisineID from Cuisine");
-            Assume.That(cuisineID > 0, "can't run test, no cuisine in db");
-
-            int userID = SQLUtility.GetFirstColumnFirstRowValue("select top 1 UserID from Users");
-            Assume.That(userID > 0, "can't run test, no users in db");
-
+            int cuisineID = SQLUtility.GetFirstColumnFirstRowValue("SELECT TOP 1 CuisineID FROM Cuisine");
+            Assume.That(cuisineID > 0, "Can't run test, no cuisine in DB");
+            int userID = SQLUtility.GetFirstColumnFirstRowValue("SELECT TOP 1 UserID FROM Users");
+            Assume.That(userID > 0, "Can't run test, no users in DB");
             string newrecipe = recipename + DateTime.Now.ToString("yyyyMMddHHmmss");
-
-            TestContext.Out.WriteLine("insert recipe with name = " + newrecipe);
-            r["CuisineID"] = cuisineID;
-            r["UserID"] = userID;
-            r["RecipeName"] = newrecipe;
-            r["Calories"] = calories;
-            r["DraftDate"] = DateTime.Today;
-            dt.Rows.Add(r);
+            TestContext.Out.WriteLine("Insert recipe with name = " + newrecipe);
             bizRecipe recipe = new();
-            recipe.Save(dt);
-
-            DataTable dtnew = SQLUtility.GetDataTable(
-            "SELECT RecipeID FROM Recipe WHERE RecipeName = '" + newrecipe + "'");
-
-            ClassicAssert.IsTrue(dtnew.Rows.Count > 0, "recipe was not inserted");
-
-            int newid = (int)dtnew.Rows[0]["RecipeID"];
-
-            TestContext.Out.WriteLine("Recipe with name = " + newrecipe +
-                " found in DB with pk value = " + newid);
-
+            recipe.CuisineID = cuisineID;
+            recipe.UserID = userID;
+            recipe.RecipeName = newrecipe;
+            recipe.Calories = calories;
+            recipe.DraftDate = DateTime.Today;
+            recipe.Save();
+            int newid = SQLUtility.GetFirstColumnFirstRowValue("SELECT RecipeID FROM Recipe WHERE RecipeName = '" + newrecipe + "'");
+            int pkID = recipe.RecipeID;
+            ClassicAssert.IsTrue(newid > 0, "Recipe was not inserted");
+            ClassicAssert.IsTrue(pkID > 0, "Primary key not updated");
+            ClassicAssert.IsTrue(pkID == newid, "Primary keys do not match");
+            TestContext.Out.WriteLine("Recipe with name = " + newrecipe + " found in DB with pk value = " + newid);
+            TestContext.Out.WriteLine("New primary key = " + pkID);
         }
 
 
@@ -60,36 +49,37 @@ namespace RecipeTest
         public void EditRecipe()
         {
             int recipeID = GetExistingRecipeID();
-            Assume.That(recipeID > 0, "no recipes in db, can't run test");
-            int calories = SQLUtility.GetFirstColumnFirstRowValue("select calories from recipe where recipeID = " + recipeID);
-            TestContext.Out.WriteLine("calories for recipeID " + recipeID + " is " + calories);
+            Assume.That(recipeID > 0, "No recipes in DB, can't run test");
+            bizRecipe recipe = new();
+            recipe.Load(recipeID);
+            int calories = recipe.Calories;
+            TestContext.Out.WriteLine($"Calories for recipeID {recipeID} is {calories}");
             calories = calories + 1;
-            TestContext.Out.WriteLine("change calories to " + calories);
-            DataTable dt = Recipe.Load(recipeID);
-
-            dt.Rows[0]["calories"] = calories;
-            Recipe.Save(dt);
-
-            int newcalories = SQLUtility.GetFirstColumnFirstRowValue("select calories from recipe where recipeID = " + recipeID);
-            ClassicAssert.IsTrue(newcalories == calories, "calories for recipe " + recipeID + " does not equal " + newcalories);
-            TestContext.Out.WriteLine("calories for recipe " + recipeID + " " + newcalories);
+            TestContext.Out.WriteLine($"Change calories to {calories}");
+            recipe.Calories = calories;
+            recipe.Save();
+            int newcalories = SQLUtility.GetFirstColumnFirstRowValue($"SELECT Calories FROM Recipe WHERE RecipeID = {recipeID}");
+            ClassicAssert.IsTrue(newcalories == calories, $"Calories for recipe {recipeID}: expected {calories}, actual {newcalories}");
+            TestContext.Out.WriteLine($"Calories for recipe {recipeID} is now {newcalories}");
         }
 
 
         [Test]
         public void DeleteRecipe()
         {
-            DataTable dt = SQLUtility.GetDataTable("select top 1 RecipeID, RecipeName from recipe");
+            DataTable dt = SQLUtility.GetDataTable("select top 1 RecipeID, RecipeName from recipe WHERE (PublishedDate IS NULL AND ArchivedDate IS NULL" +
+                " AND DraftDate < DATEADD(DAY, -30, GETDATE())) OR ArchivedDate < DATEADD(DAY, -30, GETDATE())");
             int recipeID = 0;            
             if (dt.Rows.Count > 0)
             {
-                recipeID = (int)dt.Rows[0]["RecipeID"];                
+                recipeID = (int)dt.Rows[0]["RecipeID"];    
             }
             Assume.That(recipeID > 0, "No recipes in DB, can't run test");
             TestContext.Out.WriteLine("existing recipe with ID " + recipeID);
             TestContext.Out.WriteLine("ensure that app can delete " + recipeID);
             bizRecipe recipe = new();
-            recipe.Delete(dt);
+            recipe.Load(recipeID);
+            recipe.Delete();
             DataTable dtdeleted = SQLUtility.GetDataTable("select * from recipe where recipeID = " + recipeID);
             ClassicAssert.IsTrue(dtdeleted.Rows.Count == 0, "record with recipeID " + recipeID + " exists in db");
             TestContext.Out.WriteLine("Record with recipeID " + recipeID + " does not exist in this db");
@@ -100,10 +90,13 @@ namespace RecipeTest
         {
             int recipeid = GetExistingRecipeID();
             Assume.That(recipeid > 0, "No recipes in DB to test.");
+            TestContext.Out.WriteLine("existing recipe with ID " + recipeid);
+            TestContext.Out.WriteLine("ensure that app loads recipe " + recipeid);
             bizRecipe recipe = new();
-            DataTable dt = recipe.Load(recipeid);
-            Assert.That(dt.Rows.Count, Is.EqualTo(1));
-            Assert.That(Convert.ToInt32(dt.Rows[0]["RecipeID"]), Is.EqualTo(recipeid));
+            recipe.Load(recipeid);
+            int loadedid = recipe.RecipeID;
+            ClassicAssert.IsTrue(loadedid == recipeid, loadedid + "<>" + recipeid);
+            TestContext.Out.WriteLine("Loaded recipe(" + loadedid + ") " + recipeid);
         }
 
         [Test]

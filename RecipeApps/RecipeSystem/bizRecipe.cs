@@ -1,11 +1,13 @@
 ﻿using CPUFramework;
+using Microsoft.Data.SqlClient;
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Text;
 
 namespace RecipeSystem
 {
-    public class bizRecipe : bizObject
+    public class bizRecipe : bizObject <bizRecipe>
     {
         public bizRecipe()
         {
@@ -19,6 +21,14 @@ namespace RecipeSystem
         private DateTime _draftdate;
         private DateTime? _publisheddate;
         private DateTime? _archiveddate;
+
+        public List<bizRecipe> Search(string recipenameval)
+        {
+            SqlCommand cmd = SQLUtility.GetSQLCommand(this.GetSprocName);
+            SQLUtility.SetParamValue(cmd, "RecipeName", recipenameval);
+            DataTable dt = SQLUtility.GetDT(cmd);
+            return this.GetListFromDataTable(dt);
+        }
 
         public int RecipeID
         {

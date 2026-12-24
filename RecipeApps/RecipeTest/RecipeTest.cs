@@ -106,11 +106,49 @@ namespace RecipeTest
             Assume.That(recipecount > 0, "no recipes in DB, can't test");
             TestContext.Out.WriteLine("num of recipes in DB = " + recipecount);
             TestContext.Out.WriteLine("ensure that num of rows returned by app matches " + recipecount);
+            bizRecipe recipe = new();
+            var lst = recipe.GetList();
+            ClassicAssert.IsTrue(lst.Count == recipecount, "num rows returned by app " + lst.Count + "does not equal " + recipecount);
+            TestContext.Out.WriteLine("number of rows in recipe returned by app = " + lst.Count);
+        }
 
-            DataTable dt = Recipe.GetListOfRecipes("");
-            ClassicAssert.IsTrue(dt.Rows.Count == recipecount, "num rows returned by app " + dt.Rows.Count + "does not equal " + recipecount);
-            TestContext.Out.WriteLine("number of rows in recipe returned by app = " + dt.Rows.Count);
+        [Test]
+        public void SearchRecipe()
+        {
+            string recipename = "e";
+            int recipecount = SQLUtility.GetFirstColumnFirstRowValue($"select total = count(*) from recipe where recipename like '%{recipename}%'");
+            TestContext.Out.WriteLine("Num of search results in DB = " + recipecount);
+            TestContext.Out.WriteLine("Ensure that num of rows return by app matches " + recipecount);
+            bizRecipe recipe = new();
+            List<bizRecipe> lst = recipe.Search(recipename);
+            ClassicAssert.IsTrue(lst.Count == recipecount, "num rows returned by search (" + lst.Count + ") <> " + recipecount);
+            TestContext.Out.WriteLine("Number of rows in search results return by app = " + lst.Count);
+        }
 
+        [Test]
+        public void GetIngredientList()
+        {
+            int ingredientcount = SQLUtility.GetFirstColumnFirstRowValue("select total = count(*) from ingredient");
+            Assume.That(ingredientcount > 0, "no ingredients in DB, can't test");
+            TestContext.Out.WriteLine("num of ingredients in DB = " + ingredientcount);
+            TestContext.Out.WriteLine("ensure that num of rows returned by app matches " + ingredientcount);
+            bizIngredient ing = new();
+            var lst = ing.GetList();
+            ClassicAssert.IsTrue(lst.Count == ingredientcount, "num rows returned by app " + lst.Count + "does not equal " + ingredientcount);
+            TestContext.Out.WriteLine("number of rows in ingredient returned by app = " + lst.Count);
+        }
+
+        [Test]
+        public void SearchIngredient()
+        {
+            string ingredientname = "e";
+            int ingredientcount = SQLUtility.GetFirstColumnFirstRowValue($"select total = count(*) from ingredient where ingredientname like '%{ingredientname}%'");
+            TestContext.Out.WriteLine("Num of search results in DB = " + ingredientcount);
+            TestContext.Out.WriteLine("Ensure that num of rows return by app matches " + ingredientcount);
+            bizIngredient ing = new();
+            List<bizIngredient> lst = ing.Search(ingredientname);
+            ClassicAssert.IsTrue(lst.Count == ingredientcount, "num rows returned by search (" + lst.Count + ") <> " + ingredientcount);
+            TestContext.Out.WriteLine("Number of rows in search results return by app = " + lst.Count);
         }
 
         private int GetExistingRecipeID()
